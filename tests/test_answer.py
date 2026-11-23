@@ -95,3 +95,32 @@ def test_gemini_retries_temporary_503_then_succeeds(monkeypatch):
     assert result == "The policy provides 20 days [S1]."
     assert len(calls) == 2
     assert delays == [2]
+
+def test_citation_validation_requires_coverage_for_each_claim():
+    answer = """## Answer
+
+- Eligible full-time employees receive 20 days of annual leave [S1].
+- The policy defines the leave year as January to December [S2].
+"""
+    assert AnswerService._citations_valid(answer, 2)
+
+    uncited_claim = (
+        "Eligible full-time employees receive 20 days [S1]. "
+        "The policy defines the leave year as January to December."
+    )
+    assert not AnswerService._citations_valid(uncited_claim, 1)
+
+
+def test_citation_validation_supports_post_sentence_citations_and_tables():
+    answer = """| Topic | Rule |
+| --- | --- |
+| Annual leave | 20 days. [S1] |
+"""
+    assert AnswerService._citations_valid(answer, 1)
+
+    missing_table_citation = """| Topic | Rule |
+| --- | --- |
+| Annual leave | 20 days [S1] |
+| Carry-over | Not specified |
+"""
+    assert not AnswerService._citations_valid(missing_table_citation, 1)
