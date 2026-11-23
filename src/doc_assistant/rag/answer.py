@@ -127,9 +127,10 @@ class AnswerService:
                     # but ignore the required machine-readable citation format.
                     repair_prompt = (
                         "Rewrite the draft answer below using ONLY the supplied evidence. "
-                        "Preserve supported facts, remove unsupported claims, and add exact inline "
-                        "citations like [S1] or [S2] to every factual claim. Use only the source IDs "
-                        "shown in the evidence. Do not invent source IDs. Return only the corrected answer.\n\n"
+                        "Preserve supported facts, remove unsupported claims, and add an exact inline "
+                        "citation like [S1] to every factual sentence, factual bullet, and factual table row. "
+                        "A citation elsewhere in the answer does not cover an uncited claim. Use only source "
+                        "IDs shown in the evidence. Do not invent source IDs. Return only the corrected answer.\n\n"
                         f"QUESTION:\n{question}\n\nEVIDENCE:\n{evidence}\n\n"
                         f"DRAFT ANSWER:\n{generated}\n\nCORRECTED ANSWER:"
                     )
@@ -163,6 +164,72 @@ class AnswerService:
         return self._evidence_only(hits, gemini_error)
 
     @staticmethod
+    def _citation_units(text: str) -> list[str]:
+        """Return sentence-like answer units that each need their own citation.
+
+        Headings, horizontal rules, code fences and Markdown table headers are
+        structural rather than factual. Citations placed just after sentence
+        punctuation are moved inside the sentence before the coverage check.
+        """
+        normalized = re.sub(
+            r"([.!?])\s*(\[S\d+\])",
+            r" \2\1",
+            text,
+            flags=re.IGNORECASE,
+        )
+        lines = normalized.splitlines()
+        units: list[str] = []
+        in_code_block = False
+
+        for index, raw_line in enumerate(lines):
+            line = raw_line.strip()
+            if line.startswith(chr(96) * 3):
+                in_code_block = not in_code_block
+                continue
+            if in_code_block or not line:
+                continue
+            if line.startswith("#") or re.fullmatch(r"[-*_]{3,}", line):
+                continue
+
+            # Markdown table separators and their preceding header row do not
+            # contain evidence claims and should not fail citation coverage.
+            next_line = lines[index + 1].strip() if index + 1 < len(lines) else ""
+            is_table_separator = bool(
+                re.fullmatch(r"\|?[\s:|-]+\|?", line) and "-" in line
+            )
+            next_is_table_separator = bool(
+                re.fullmatch(r"\|?[\s:|-]+\|?", next_line) and "-" in next_line
+            )
+            if is_table_separator or (line.startswith("|") and next_is_table_separator):
+                continue
+
+            line = re.sub(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)", "", line)
+            line = line.strip(" |")
+            # Bold/underlined label-only lines are section labels, not claims.
+            if re.fullmatch(r"(?:\*\*|__)[^*_\n]{1,100}(?:\*\*|__)\s*:?", line):
+                continue
+
+            for unit in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9*#])", line):
+                unit = unit.strip(" |")
+                if unit and re.search(r"[A-Za-z0-9]", unit):
+                    units.append(unit)
+
+        return units
+
+    @staticmethod
     def _citations_valid(text: str, count: int) -> bool:
-        cited = [int(value) for value in re.findall(r"\[S(\d+)\]", text, flags=re.IGNORECASE)]
-        return bool(cited) and all(1 <= value <= count for value in cited)
+        cited = [
+            int(value)
+            for value in re.findall(r"\[S(\d+)\]", text, flags=re.IGNORECASE)
+        ]
+        if not cited or not all(1 <= value <= count for value in cited):
+            return False
+
+        # Checking only that one valid citation exists lets an answer contain
+        # additional unsupported, uncited sentences. Require coverage for each
+        # sentence-like claim, bullet and factual table row instead.
+        units = AnswerService._citation_units(text)
+        return bool(units) and all(
+            re.search(r"\[S\d+\]", unit, flags=re.IGNORECASE)
+            for unit in units
+        )
