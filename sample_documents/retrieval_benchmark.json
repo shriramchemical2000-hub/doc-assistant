@@ -1,0 +1,34 @@
+[
+  {
+    "question": "How frequently must controlled documents be reviewed in version 1?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v1.txt", "snippet": "Review every controlled document at least once every 12 months."}]
+  },
+  {
+    "question": "What is the review cycle proposed in version 2?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v2.txt", "snippet": "Review every controlled document at least once every 18 months."}]
+  },
+  {
+    "question": "Who maintains accuracy and coordinates review of a controlled document?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v1.txt", "snippet": "Document Owner: Maintains accuracy, coordinates review and proposes updates."}]
+  },
+  {
+    "question": "What additional review is proposed for material changes affecting enterprise controls or risk exposure?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v2.txt", "snippet": "Risk Reviewer: Reviews material changes that affect enterprise controls or risk exposure."}]
+  },
+  {
+    "question": "What must be retained as records for controlled documents?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v1.txt", "snippet": "Retain the approved source file, review comments, approval evidence and publication date"}]
+  },
+  {
+    "question": "Who may approve and publish a process change after the dependency review?",
+    "evidence": [{"filename": "Enterprise_Process_Change_Procedure.txt", "snippet": "The Process Owner may approve and publish a process change once the Change Reviewer has completed the review."}]
+  },
+  {
+    "question": "What does the Requestor record when initiating a process change?",
+    "evidence": [{"filename": "Enterprise_Process_Change_Procedure.txt", "snippet": "The Requestor records the reason, expected benefit, affected documents and proposed implementation date."}]
+  },
+  {
+    "question": "Which version of the document control standard is marked as a draft for review?",
+    "evidence": [{"filename": "Enterprise_Document_Control_Standard_v2.txt", "snippet": "Status: Draft for review (fictional demo document)"}]
+  }
+]
