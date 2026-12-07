@@ -55,3 +55,23 @@ def test_benchmark_requires_evidence_labels(tmp_path):
 
     with pytest.raises(ValueError, match="question and evidence"):
         load_benchmark_examples(benchmark, [])
+
+
+def test_committed_demo_benchmark_resolves_against_sample_documents():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    benchmark_path = root / "sample_documents" / "retrieval_benchmark.json"
+    sample_dir = root / "sample_documents"
+    chunks = []
+    for chunk_id, document_path in enumerate(sorted(sample_dir.glob("*.txt")), start=1):
+        chunks.append({
+            "id": chunk_id,
+            "filename": document_path.name,
+            "text": document_path.read_text(encoding="utf-8"),
+        })
+
+    examples = load_benchmark_examples(benchmark_path, chunks)
+
+    assert len(examples) == 8
+    assert all(example.relevant_chunk_ids for example in examples)
