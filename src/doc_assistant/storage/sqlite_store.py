@@ -63,6 +63,14 @@ class SQLiteStore:
             )
         return document_id
 
+    def list_chunks(self):
+        """Return stable chunk IDs and source metadata for evaluation tooling."""
+        with self._connect() as db:
+            rows = db.execute("""SELECT c.id, c.text, c.page, d.filename
+                FROM chunks c JOIN documents d ON d.id=c.document_id
+                ORDER BY c.id""").fetchall()
+        return [dict(row) for row in rows]
+
     def list_documents(self):
         with self._connect() as db:
             rows = db.execute("""SELECT d.id, d.filename, COUNT(c.id) AS chunks
