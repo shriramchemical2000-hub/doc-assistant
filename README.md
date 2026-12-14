@@ -97,3 +97,16 @@ For contributors who want to run the project locally, see [Deployment guide](doc
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+
+## Retrieval benchmark (local development)
+
+The repository includes a small labelled benchmark built from fictional demo documents. It measures Recall@k, Mean Reciprocal Rank and Hit Rate@k without calling Gemini or changing production retrieval settings.
+
+Run it locally after installing `requirements.txt`:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 5
+```
+
+The runner loads the configured Sentence Transformers embedding model, builds an isolated temporary SQLite index from `sample_documents/`, resolves the labelled evidence anchors, and prints a JSON report with per-question results. The temporary index is separate from the application's database and is deleted when the run finishes. The first run may download the embedding model; no API key or paid service is required. The reported scores apply only to this small fictional benchmark, not to arbitrary enterprise documents.
